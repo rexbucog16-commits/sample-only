@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Calculator | Rex C. Bucog</title>
+<meta name="description" content="A neon calculator built with HTML, CSS and JavaScript. Keyboard support and error handling.">
+<meta name="theme-color" content="#04050a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2304050a'/%3E%3Ctext x='50' y='72' font-size='60' font-family='monospace' font-weight='bold' fill='%2322f0ff' text-anchor='middle'%3E%C3%97%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   Neon Calculator — single file (HTML + CSS + JS)
+   ========================================================= */
+
+:root{
+  --bg:#04050a;
+  --cyan:#22f0ff;
+  --pink:#ff2bd6;
+  --violet:#7b5cff;
+  --ink:#e8f6ff;
+  --dim:#8ea3b8;
+  --line:rgba(34,240,255,.22);
+  --d:'Orbitron',sans-serif;
+  --b:'Rajdhani',sans-serif;
+  --m:'Share Tech Mono',monospace;
+  --radius:3px;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  min-height:100vh;display:grid;place-items:center;padding:clamp(16px,4vw,40px);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% -10%,rgba(123,92,255,.30),transparent 62%),
+    radial-gradient(ellipse 45% 40% at 92% 18%,rgba(255,43,214,.20),transparent 65%),
+    radial-gradient(ellipse 50% 45% at 4% 62%,rgba(34,240,255,.16),transparent 65%),
+    var(--bg);
+  color:var(--ink);
+  font-family:var(--b);font-size:16px;line-height:1.5;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--pink);color:#000}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+
+/* grid floor */
+.grid-floor{
+  position:fixed;left:-60%;right:-60%;bottom:0;height:45%;z-index:-1;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(34,240,255,.45) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(34,240,255,.35) 1px,transparent 1px);
+  background-size:64px 64px;
+  transform:perspective(260px) rotateX(58deg);
+  transform-origin:bottom center;
+  mask-image:linear-gradient(to top,#000,transparent);
+  -webkit-mask-image:linear-gradient(to top,#000,transparent);
+  opacity:.5;
+}
+
+/* ---------- FRAME ---------- */
+.wrap{width:100%;max-width:380px}
+
+.brand{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  font-family:var(--m);font-size:.72rem;letter-spacing:.18em;
+  color:var(--dim);text-transform:uppercase;margin-bottom:14px;
+}
+.brand b{color:var(--cyan);font-weight:400;text-shadow:0 0 12px var(--cyan)}
+
+.calc{
+  border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(10,16,28,.94),rgba(4,6,12,.96));
+  box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 0 40px rgba(34,240,255,.06);
+  padding:clamp(14px,3vw,20px);
+  position:relative;
+}
+.calc::before,
+.calc::after{
+  content:"";position:absolute;width:14px;height:14px;pointer-events:none;
+}
+.calc::before{top:-1px;left:-1px;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan)}
+.calc::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--pink);border-right:2px solid var(--pink)}
+
+/* ---------- DISPLAY ---------- */
+.screen{
+  border:1px solid rgba(34,240,255,.4);
+  background:rgba(1,4,10,.9);
+  padding:12px 14px 14px;
+  margin-bottom:14px;
+  box-shadow:inset 0 0 30px rgba(34,240,255,.10);
+  min-height:118px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:6px;
+  text-align:right;
+}
+.expr{
+  font-family:var(--m);font-size:.78rem;letter-spacing:.06em;
+  color:var(--dim);min-height:1.2em;overflow:hidden;white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.out{
+  font-family:var(--d);font-weight:700;font-size:2.15rem;line-height:1.1;
+  color:var(--cyan);text-shadow:0 0 18px rgba(34,240,255,.7);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  transition:font-size .15s,color .15s;
+}
+.out.small{font-size:1.6rem}
+.out.xsmall{font-size:1.2rem}
+.out.error{color:var(--pink);text-shadow:0 0 18px rgba(255,43,214,.8)}
+
+/* ---------- KEYS ---------- */
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+
+.key{
+  font-family:var(--m);font-size:1.05rem;letter-spacing:.02em;
+  color:var(--ink);
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:var(--radius);
+  padding:0;height:clamp(50px,13vw,58px);
+  cursor:pointer;
+  transition:background .15s,border-color .15s,transform .08s,box-shadow .15s,color .15s;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+.key:hover{background:rgba(34,240,255,.10);border-color:rgba(34,240,255,.5)}
+.key:active,.key.press{
+  transform:translateY(1px) scale(.98);
+  background:rgba(34,240,255,.2);
+  box-shadow:0 0 18px rgba(34,240,255,.4);
+}
+.key.fn{color:var(--cyan);background:rgba(34,240,255,.07);border-color:rgba(34,240,255,.28)}
+.key.op{color:var(--pink);background:rgba(255,43,214,.10);border-color:rgba(255,43,214,.4);font-size:1.15rem}
+.key.op:hover{background:rgba(255,43,214,.2);border-color:var(--pink);box-shadow:0 0 18px rgba(255,43,214,.3)}
+.key.eq{
+  background:var(--cyan);color:#02121a;border-color:var(--cyan);font-weight:700;
+  box-shadow:0 0 22px rgba(34,240,255,.45);
+}
+.key.eq:hover{background:#7ef8ff;box-shadow:0 0 28px rgba(34,240,255,.7)}
+.key.zero{grid-column:span 2}
+
+/* ---------- FOOT ---------- */
+.hint{
+  margin-top:14px;font-family:var(--m);font-size:.7rem;letter-spacing:.08em;
+  color:var(--dim);text-align:center;line-height:1.8;
+}
+.hint kbd{
+  font-family:var(--m);font-size:.68rem;color:var(--cyan);
+  border:1px solid rgba(34,240,255,.3);padding:1px 5px;border-radius:2px;
+}
+.credit{
+  margin-top:10px;text-align:center;font-family:var(--m);font-size:.66rem;
+  letter-spacing:.2em;text-transform:uppercase;color:rgba(142,163,184,.7);
+}
+.credit a{color:var(--cyan);text-decoration:none}
+.credit a:hover{text-shadow:0 0 12px var(--cyan)}
+
+@media (max-width:360px){
+  .key{height:48px;font-size:.95rem;gap:6px}
+  .pad{gap:6px}
+  .out{font-size:1.8rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<div class="grid-floor" aria-hidden="true"></div>
+
+<main class="wrap">
+  <div class="brand"><span><b>REX</b>//CALC</span><span>V1.0</span></div>
+
+  <section class="calc" aria-label="Calculator">
+    <div class="screen">
+      <div class="expr" id="expr" aria-hidden="true"></div>
+      <output class="out" id="out" aria-live="polite" aria-atomic="true">0</output>
+    </div>
+
+    <div class="pad" id="pad">
+      <button class="key fn" type="button" data-act="clear" aria-label="Clear all">AC</button>
+      <button class="key fn" type="button" data-act="sign" aria-label="Change sign">±</button>
+      <button class="key fn" type="button" data-act="pct" aria-label="Percent">%</button>
+      <button class="key op" type="button" data-op="/" aria-label="Divide">÷</button>
+
+      <button class="key" type="button" data-num="7">7</button>
+      <button class="key" type="button" data-num="8">8</button>
+      <button class="key" type="button" data-num="9">9</button>
+      <button class="key op" type="button" data-op="*" aria-label="Multiply">×</button>
+
+      <button class="key" type="button" data-num="4">4</button>
+      <button class="key" type="button" data-num="5">5</button>
+      <button class="key" type="button" data-num="6">6</button>
+      <button class="key op" type="button" data-op="-" aria-label="Minus">−</button>
+
+      <button class="key" type="button" data-num="1">1</button>
+      <button class="key" type="button" data-num="2">2</button>
+      <button class="key" type="button" data-num="3">3</button>
+      <button class="key op" type="button" data-op="+" aria-label="Plus">+</button>
+
+      <button class="key zero" type="button" data-num="0">0</button>
+      <button class="key" type="button" data-act="dot" aria-label="Decimal point">.</button>
+      <button class="key eq" type="button" data-act="eq" aria-label="Equals">=</button>
+    </div>
+  </section>
+
+  <p class="hint">Keyboard: <kbd>0–9</kbd> <kbd>+ − * /</kbd> <kbd>Enter</kbd> <kbd>Backspace</kbd> <kbd>Esc</kbd></p>
+  <p class="credit">Built by <a href="index.html">Rex C. Bucog</a></p>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  var out      = document.getElementById('out');
+  var expr     = document.getElementById('expr');
+  var pad      = document.getElementById('pad');
+  var MAXLEN   = 12;
+
+  var cur   = '0';     // number on screen, as text
+  var prev  = null;    // stored number, as a number
+  var op    = null;    // '+', '-', '*', '/'
+  var fresh = true;    // the next digit starts a new number
+  var err   = false;   // error state
+  var note  = '';      // text on the small line
+
+  var SIGN = { '+':'+', '-':'−', '*':'×', '/':'÷' };
+
+  /* ----- helpers ----- */
+
+  function toText(n){
+    if (!isFinite(n)) return null;
+    var abs = Math.abs(n);
+    if (abs !== 0 && (abs >= 1e12 || abs < 1e-9)){
+      return n.toExponential(6).replace('e', 'E');
+    }
+    // remove small float noise, e.g. 0.1 + 0.2
+    var clean = Math.round(n * 1e10) / 1e10;
+    var s = String(clean);
+    return s;
+  }
+
+  function compute(a, b, o){
+    switch (o){
+      case '+': return a + b;
+      case '-': return a - b;
+      case '*': return a * b;
+      case '/': return b === 0 ? null : a / b;
+    }
+    return null;
+  }
+
+  function paint(){
+    var text = err ? 'Error' : cur;
+    out.textContent = text;
+    out.classList.toggle('error', err);
+    out.classList.toggle('small',  !err && text.length > 9);
+    out.classList.toggle('xsmall', !err && text.length > 13);
+
+    if (note){
+      expr.textContent = note;
+    } else if (op && prev !== null){
+      expr.textContent = toText(prev) + ' ' + SIGN[op];
+    } else {
+      expr.textContent = '';
+    }
+  }
+
+  function reset(){
+    cur = '0'; prev = null; op = null;
+    fresh = true; err = false; note = '';
+    paint();
+  }
+
+  function fail(){
+    err = true; fresh = true; note = '';
+    out.textContent = 'Error';
+    expr.textContent = 'Cannot divide by zero';
+    out.classList.add('error');
+    out.classList.remove('small','xsmall');
+  }
+
+  /* ----- input ----- */
+
+  function digit(d){
+    if (err) reset();
+    note = '';
+    if (fresh){ cur = d; fresh = false; }
+    else if (cur === '0'){ cur = d; }
+    else if (cur.replace(/[-.]/g, '').length < MAXLEN){ cur += d; }
+    paint();
+  }
+
+  function dot(){
+    if (err) reset();
+    note = '';
+    if (fresh){ cur = '0.'; fresh = false; }
+    else if (cur.indexOf('.') === -1){ cur += '.'; }
+    paint();
+  }
+
+  function chooseOp(o){
+    if (err) return;
+    note = '';
+    if (op !== null && !fresh){
+      var r = compute(prev, Number(cur), op);
+      if (r === null){ fail(); return; }
+      prev = Number(toText(r));
+      cur  = toText(prev);
+    } else if (op === null || fresh){
+      prev = Number(cur);
+    }
+    op = o;
+    fresh = true;
+    paint();
+  }
+
+  function equals(){
+    if (err || op === null) return;
+    var a = prev, b = Number(cur), o = op;
+    var r = compute(a, b, o);
+    if (r === null){
+      note = toText(a) + ' ' + SIGN[o] + ' ' + cur;
+      fail();
+      return;
+    }
+    note = toText(a) + ' ' + SIGN[o] + ' ' + b + ' =';
+    cur  = toText(r);
+    prev = null; op = null; fresh = true;
+    paint();
+  }
+
+  function sign(){
+    if (err) reset();
+    if (cur === '0' || fresh) return;
+    cur = cur.charAt(0) === '-' ? cur.slice(1) : '-' + cur;
+    paint();
+  }
+
+  function percent(){
+    if (err) reset();
+    cur = toText(Number(cur) / 100);
+    fresh = false;
+    paint();
+  }
+
+  function back(){
+    if (err){ reset(); return; }
+    if (fresh) return;
+    cur = cur.length > 1 ? cur.slice(0, -1) : '0';
+    if (cur === '-' || cur === '') cur = '0';
+    paint();
+  }
+
+  /* ----- events ----- */
+
+  pad.addEventListener('click', function(e){
+    var b = e.target.closest('.key');
+    if (!b) return;
+    if (b.dataset.num !== undefined) digit(b.dataset.num);
+    else if (b.dataset.op) chooseOp(b.dataset.op);
+    else if (b.dataset.act === 'clear') reset();
+    else if (b.dataset.act === 'dot') dot();
+    else if (b.dataset.act === 'eq') equals();
+    else if (b.dataset.act === 'sign') sign();
+    else if (b.dataset.act === 'pct') percent();
+  });
+
+  function flash(selector){
+    var b = pad.querySelector(selector);
+    if (!b) return;
+    b.classList.add('press');
+    setTimeout(function(){ b.classList.remove('press'); }, 110);
+  }
+
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if (k >= '0' && k <= '9'){ digit(k); flash('[data-num="' + k + '"]'); }
+    else if (k === '.' || k === ','){ dot(); flash('[data-act="dot"]'); }
+    else if (k === '+' || k === '-' || k === '*' || k === '/'){ chooseOp(k); flash('[data-op="' + k + '"]'); }
+    else if (k === 'Enter' || k === '='){ e.preventDefault(); equals(); flash('[data-act="eq"]'); }
+    else if (k === 'Backspace'){ e.preventDefault(); back(); }
+    else if (k === 'Escape' || k === 'Delete'){ reset(); flash('[data-act="clear"]'); }
+    else if (k === '%'){ percent(); flash('[data-act="pct"]'); }
+    else return;
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>
