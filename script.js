@@ -1,4 +1,4 @@
-// Typing animation
+
 const roles = ['Web Developer', 'UI Enthusiast', 'Problem Solver', 'Fast Learner'];
 const typed = document.getElementById('typed');
 let r = 0, c = 0, deleting = false;
@@ -13,7 +13,6 @@ function type() {
 }
 type();
 
-// Reveal on scroll + skill bars + counters
 const io = new IntersectionObserver(entries => {
   entries.forEach(e => {
     if (!e.isIntersecting) return;
@@ -31,7 +30,6 @@ function counter(el) {
   const t = setInterval(() => { el.textContent = ++n; if (n >= target) clearInterval(t); }, 250);
 }
 
-// Active nav link
 const links = document.querySelectorAll('nav a');
 const spy = new IntersectionObserver(entries => {
   entries.forEach(e => {
@@ -40,14 +38,12 @@ const spy = new IntersectionObserver(entries => {
 }, { rootMargin: '-45% 0px -50% 0px' });
 document.querySelectorAll('section[id]').forEach(s => spy.observe(s));
 
-// Mobile menu
 const menu = document.getElementById('menu');
 document.getElementById('burger').onclick = () => menu.classList.toggle('open');
 links.forEach(a => a.addEventListener('click', () => menu.classList.remove('open')));
 
 document.getElementById('year').textContent = new Date().getFullYear();
 
-// Show the initials until a profile photo exists
 const photo = document.querySelector('.avatar img');
 const dropPhoto = () => photo.remove();
 if (photo.complete && !photo.naturalWidth) dropPhoto();
